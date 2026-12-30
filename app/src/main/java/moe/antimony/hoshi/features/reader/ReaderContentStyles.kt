@@ -170,6 +170,29 @@ internal object ReaderContentStyles {
         } else {
             ""
         }
+        val englishHorizontalJustifyCss = if (
+            !settings.verticalWriting &&
+            contentLanguageProfile == ContentLanguageProfile.English &&
+            settings.justifyText
+        ) {
+            """
+            body, [data-hoshi-chapter] > hoshi-html > hoshi-body {
+                hyphens: auto !important;
+                -webkit-hyphens: auto !important;
+                hyphenate-limit-chars: 6 3 2;
+                word-spacing: normal !important;
+            }
+            p {
+                text-align: justify !important;
+                hyphens: auto !important;
+                -webkit-hyphens: auto !important;
+                hyphenate-limit-chars: 6 3 2;
+                word-spacing: normal !important;
+            }
+            """.trimIndent()
+        } else {
+            ""
+        }
 
         val pageBreakCss = if (settings.avoidPageBreak) {
             """
@@ -338,7 +361,7 @@ internal object ReaderContentStyles {
                 "__HOSHI_SASAYAKI_BACKGROUND_COLOR__",
                 sasayakiBackgroundColor.toReaderCssColor(includeAlpha = true),
             )
-            .replace("__HOSHI_LAYOUT_CSS__", layoutCss + if (settings.viewMode == ReaderViewMode.Paginated && settings.paragraphMode) {
+            .replace("__HOSHI_LAYOUT_CSS__", layoutCss + (if (settings.viewMode == ReaderViewMode.Paginated && settings.paragraphMode) {
                 val inlineCentering = if (settings.centerText) {
                     "inline-size: fit-content !important; margin-inline: auto !important;"
                 } else ""
@@ -359,7 +382,7 @@ internal object ReaderContentStyles {
                 .hoshi-fragment { display: block; }
                 .hoshi-fragment + .hoshi-fragment { text-indent: 0 !important; }
                 """.trimIndent()
-            } else "")
+            } else "") + (if (englishHorizontalJustifyCss.isNotEmpty()) "\n$englishHorizontalJustifyCss" else ""))
             .replace("__HOSHI_IMAGE_MAX_WIDTH_FALLBACK__", settings.imageMaxWidthFallbackCss)
             .replace("__HOSHI_IMAGE_MAX_HEIGHT_FALLBACK__", settings.imageMaxHeightFallbackCss)
             .replace("__HOSHI_FURIGANA_CSS__", furiganaCss)
