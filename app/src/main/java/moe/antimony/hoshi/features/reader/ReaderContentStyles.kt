@@ -161,7 +161,9 @@ internal object ReaderContentStyles {
             ""
         }
         val eInkLineColor = if (settings.usesDarkInterface(systemDark)) "#fff" else "#000"
-        val gridCss = if (!settings.justifyText) {
+        val isEnglishHorizontal =
+            !settings.verticalWriting && contentLanguageProfile == ContentLanguageProfile.English
+        val gridCss = if (!settings.justifyText && !isEnglishHorizontal) {
             """
             text-align: start !important;
             hanging-punctuation: allow-end !important;
@@ -170,11 +172,7 @@ internal object ReaderContentStyles {
         } else {
             ""
         }
-        val englishHorizontalJustifyCss = if (
-            !settings.verticalWriting &&
-            contentLanguageProfile == ContentLanguageProfile.English &&
-            settings.justifyText
-        ) {
+        val englishHorizontalJustifyCss = if (isEnglishHorizontal) {
             """
             body, [data-hoshi-chapter] > hoshi-html > hoshi-body {
                 hyphens: auto !important;
