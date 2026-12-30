@@ -96,6 +96,54 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Build and sign arm64-v8a release APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --stacktrace \
+            "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
+            assembleRelease -PreleaseAbi=arm64-v8a
+
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          apksigner_bin="$(find "${sdk_root}/build-tools" -maxdepth 2 -type f -name apksigner | sort -V | tail -n 1)"
+          if [[ -z "${apksigner_bin}" || ! -x "${apksigner_bin}" ]]; then
+            echo "apksigner not found under ${sdk_root}/build-tools" >&2
+            exit 1
+          fi
+          echo "Using apksigner: ${apksigner_bin}"
+
+          keystore="${RUNNER_TEMP}/hoshi-temp-release.jks"
+          trap 'rm -f "${keystore}"' EXIT
+          rm -f "${keystore}"
+          keytool -genkeypair -v \
+            -keystore "${keystore}" \
+            -storepass android \
+            -alias hoshi \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Hoshi Reader, OU=CI, O=Hoshi, L=Unknown, ST=Unknown, C=US"
+
+          unsigned_apk="app/build/outputs/apk/release/app-release-unsigned.apk"
+          signed_apk="app/build/outputs/apk/release/Hoshi-Reader-arm64-v8a-release.apk"
+          "${apksigner_bin}" sign \
+            --ks "${keystore}" \
+            --ks-key-alias hoshi \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --out "${signed_apk}" \
+            "${unsigned_apk}"
+          "${apksigner_bin}" verify --print-certs "${signed_apk}"
+
+      - name: Upload arm64-v8a release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: hoshi-release-arm64-apk
+          path: app/build/outputs/apk/release/Hoshi-Reader-arm64-v8a-release.apk
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Upload failure reports
         if: failure()
         uses: actions/upload-artifact@v4
